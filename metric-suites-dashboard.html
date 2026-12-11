@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metric Suites — Admin</title>
+<style>
+:root{
+  --bg:#F5F2EA; --surface:#FFFFFF; --text:#241F1A; --muted:#6B6358;
+  --border:#E3DCCC; --accent:#7C2D2D; --accent-ink:#FFFFFF;
+  --ok:#2F6B3F; --warn:#8A6513; --bad:#B23B3B;
+  color-scheme:light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1B1815; --surface:#242019; --text:#EDE6DA; --muted:#A79C8B;
+    --border:#39332A; --accent:#C45C5C; --accent-ink:#1B1815;
+    --ok:#6FBF82; --warn:#D8AE55; --bad:#E08080;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1B1815; --surface:#242019; --text:#EDE6DA; --muted:#A79C8B;
+  --border:#39332A; --accent:#C45C5C; --accent-ink:#1B1815;
+  --ok:#6FBF82; --warn:#D8AE55; --bad:#E08080; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;}
+h1,h2,h3{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;font-weight:600;margin:0 0 4px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:20px 24px 8px;max-width:1100px;margin:0 auto;}
+.brand h1{font-size:22px;}
+.brand span{color:var(--muted);font-family:inherit;font-size:14px;}
+.status{font-size:13px;padding:5px 10px;border:1px solid var(--border);border-radius:3px;color:var(--muted);white-space:nowrap}
+.status.ok{color:var(--ok);border-color:var(--ok);}
+.status.bad{color:var(--bad);border-color:var(--bad);}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--border);max-width:1100px;margin:0 auto;padding:0 24px;}
+.tab{background:none;border:none;font:inherit;font-size:14px;color:var(--muted);padding:10px 14px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.tab.active{color:var(--text);border-bottom-color:var(--accent);font-weight:600;}
+main{max-width:1100px;margin:0 auto;padding:20px 24px 60px;}
+.panel{display:none;}
+.panel.active{display:block;}
+h2{font-size:19px;padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:14px;}
+.subhead{display:flex;justify-content:space-between;align-items:center;margin:28px 0 12px;}
+.subhead h3{font-size:15px;color:var(--muted);text-transform:none;}
+.stats{display:flex;gap:14px;flex-wrap:wrap;}
+.stat{background:var(--surface);border:1px solid var(--border);padding:14px 18px;min-width:130px;}
+.stat b{display:block;font-size:24px;font-family:"Iowan Old Style",Georgia,serif;}
+.stat span{font-size:12.5px;color:var(--muted);}
+.btn{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:7px 13px;font:inherit;font-size:13.5px;cursor:pointer;border-radius:2px;}
+.btn:hover{border-color:var(--accent);}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+.btn.danger{color:var(--bad);border-color:var(--bad);}
+.btn.sm{padding:4px 9px;font-size:12.5px;}
+table{width:100%;border-collapse:collapse;background:var(--surface);}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
+th{color:var(--muted);font-weight:600;font-size:12.5px;}
+.thumb{width:38px;height:38px;object-fit:cover;border:1px solid var(--border);display:block;}
+.photo-cell{position:relative;display:inline-block;cursor:pointer;}
+.thumb-lg{width:110px;height:80px;}
+.empty-thumb{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px;background:var(--bg);}
+.photo-x{position:absolute;top:-8px;right:-8px;padding:0 5px;line-height:16px;font-size:12px;border-radius:50%;}
+.lock-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.lock-box{max-width:320px;width:100%;}
+.lock-box input{margin-bottom:10px;}
+.badge{padding:2px 8px;border-radius:2px;font-size:12px;border:1px solid var(--border);}
+.badge.yes{color:var(--ok);border-color:var(--ok);}
+.badge.no{color:var(--bad);border-color:var(--bad);}
+.empty{color:var(--muted);font-style:italic;padding:14px 0;}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 16px;}
+.chip{border:1px solid var(--border);padding:4px 10px;font-size:13px;display:flex;gap:6px;align-items:center;}
+.chip button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0;}
+.addchip{display:flex;gap:6px;margin-bottom:16px;}
+.addchip input{flex:1;max-width:220px;}
+input,select,textarea{font:inherit;font-size:13.5px;padding:7px 9px;border:1px solid var(--border);background:var(--surface);color:var(--text);width:100%;}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 3px;}
+.chk{display:flex;align-items:center;gap:7px;flex-direction:row;font-size:13.5px;color:var(--text);}
+.chk input{width:auto;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;}
+.hours-row{display:grid;grid-template-columns:90px 1fr 1fr 90px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;z-index:50;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);padding:22px;max-width:480px;width:100%;}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
+.thumb-row img{width:60px;height:60px;object-fit:cover;border:1px solid var(--border);margin-right:8px;}
+.gallery-grid{display:flex;flex-wrap:wrap;gap:12px;}
+.gallery-grid .gitem{position:relative;}
+.gallery-grid img{width:110px;height:80px;object-fit:cover;border:1px solid var(--border);display:block;}
+.gallery-grid .cap{font-size:12px;color:var(--muted);max-width:110px;}
+.prev-hero{background:var(--surface);border:1px solid var(--border);padding:24px;text-align:center;margin-bottom:20px;}
+.prev-hero h2{border:none;font-size:26px;}
+.prev-section{margin:26px 0;}
+.prev-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;}
+.prev-card{border:1px solid var(--border);background:var(--surface);padding:12px;}
+.prev-card img{width:100%;height:110px;object-fit:cover;margin-bottom:8px;}
+.note{color:var(--muted);font-size:12.5px;margin-top:4px;}
+@media(max-width:620px){.form-grid{grid-template-columns:1fr;}.hours-row{grid-template-columns:70px 1fr 1fr 70px;font-size:12.5px;}}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><h1>Metric Suites</h1><span>Management dashboard</span></div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="status" id="statusBadge">Not synced</div>
+    <button class="btn sm" onclick="lockNow()">Lock</button>
+  </div>
+</div>
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="overview">Overview</button>
+  <button class="tab" data-tab="restaurant">Restaurant</button>
+  <button class="tab" data-tab="accommodation">Accommodation</button>
+  <button class="tab" data-tab="content">Site Content</button>
+  <button class="tab" data-tab="settings">Settings</button>
+  <button class="tab" data-tab="preview">Preview</button>
+</nav>
+<main>
+  <section class="panel active" id="tab-overview"></section>
+  <section class="panel" id="tab-restaurant"></section>
+  <section class="panel" id="tab-accommodation"></section>
+  <section class="panel" id="tab-content"></section>
+  <section class="panel" id="tab-settings"></section>
+  <section class="panel" id="tab-preview"></section>
+</main>
+<div class="modal-overlay" id="modalOverlay"><div class="modal" id="modalBox"></div></div>
+<div class="lock-screen" id="lockScreen">
+  <div class="lock-box">
+    <h2 id="lockTitle">Enter passcode</h2>
+    <p class="note" id="lockNote"></p>
+    <input type="password" id="lockInput" placeholder="Passcode"/>
+    <input type="password" id="lockInput2" placeholder="Confirm passcode" style="display:none"/>
+    <p class="note" id="lockError" style="display:none;color:var(--bad)"></p>
+    <button class="btn primary" id="lockBtn" style="margin-top:10px">Unlock</button>
+  </div>
+</div>
+
+<script>
+/* ---------- state ---------- */
+function defaultState(){
+  return {
+    food:[
+      {id:'f1',name:'Grilled Tilapia',category:'Mains',price:28000,desc:'Whole grilled tilapia with pili pili sauce.',img:'',available:true},
+      {id:'f2',name:'Passion Juice',category:'Drinks',price:6000,desc:'Fresh passion fruit juice.',img:'',available:true}
+    ],
+    foodCategories:['Starters','Mains','Desserts','Drinks'],
+    promotions:[{id:'p1',title:'Weekday Lunch Offer',desc:'15% off all mains, Mon–Fri, noon–3pm.',active:true}],
+    hours:[
+      {day:'Monday',open:'08:00',close:'22:00',closed:false},
+      {day:'Tuesday',open:'08:00',close:'22:00',closed:false},
+      {day:'Wednesday',open:'08:00',close:'22:00',closed:false},
+      {day:'Thursday',open:'08:00',close:'22:00',closed:false},
+      {day:'Friday',open:'08:00',close:'23:00',closed:false},
+      {day:'Saturday',open:'09:00',close:'23:00',closed:false},
+      {day:'Sunday',open:'09:00',close:'21:00',closed:false}
+    ],
+    rooms:[
+      {id:'r1',name:'Garden View Room',category:'Standard',rate:120000,capacity:2,amenities:'Wi-Fi, Breakfast, Fan',img:'',status:'Available'},
+      {id:'r2',name:'Executive Suite',category:'Suite',rate:260000,capacity:3,amenities:'Wi-Fi, AC, Breakfast, Lounge',img:'',status:'Available'}
+    ],
+    roomCategories:['Standard','Deluxe','Suite'],
+    homepage:{heroTitle:'Welcome to Golden Table & Stay',heroSubtitle:'Good food and a comfortable room, under one roof.',about:'We serve fresh local and continental dishes, and offer well-kept rooms for travellers passing through.'},
+    gallery:[],
+    contact:{phone:'',email:'',address:'',facebook:'',instagram:''},
+    announcements:[{id:'a1',title:'New Year Hours',message:'We will close early at 6pm on 31 Dec.',date:'',active:true}],
+    settings:{apiUrl:'',apiKey:'',currency:''},
+    meta:{pending:0,lastSynced:null}
+  };
+}
+let state;
+try{ state = JSON.parse(localStorage.getItem('rs_admin_state')) || defaultState(); }
+catch(e){ state = defaultState(); }
+
+function saveState(skipPending){
+  if(!skipPending) state.meta.pending = (state.meta.pending||0)+1;
+  try{ localStorage.setItem('rs_admin_state', JSON.stringify(state)); }catch(e){}
+  renderAll();
+}
+
+/* ---------- helpers ---------- */
+const esc = s => (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const uid = () => Math.random().toString(36).slice(2,9);
+const curr = n => (state.settings.currency?state.settings.currency+' ':'') + (n==null?'0':Number(n).toLocaleString());
+
+function openModal(html){document.getElementById('modalBox').innerHTML=html;document.getElementById('modalOverlay').classList.add('show');}
+function closeModal(){document.getElementById('modalOverlay').classList.remove('show');document.getElementById('modalBox').innerHTML='';}
+function confirmAction(msg,onYes){
+  openModal('<h3>Please confirm</h3><p>'+esc(msg)+'</p><div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn danger" id="cfYes">Yes, continue</button></div>');
+  document.getElementById('cfYes').onclick=()=>{closeModal();onYes();};
+}
+function compressImage(file,cb){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const img=new Image();
+    img.onload=()=>{
+      const max=480; let w=img.width,h=img.height;
+      if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;} else {w=Math.round(w*max/h);h=max;} }
+      const c=document.createElement('canvas'); c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      cb(c.toDataURL('image/jpeg',0.75));
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function readImg(e,id){
+  const file=e.target.files[0]; if(!file) return;
+  compressImage(file,dataUrl=>{
+    document.getElementById(id).value=dataUrl;
+    const p=document.getElementById(id+'_prev'); p.src=dataUrl; p.style.display='block';
+  });
+}
+function photoCell(type,id,img,big){
+  const inputId='ph_'+type+'_'+id;
+  const cls= big?'thumb thumb-lg':'thumb';
+  const visual= img ? '<img class="'+cls+'" src="'+esc(img)+'"/>' : '<div class="'+cls+' empty-thumb">+</div>';
+  return '<div class="photo-cell" onclick="document.getElementById(\''+inputId+'\').click()" title="Click to change photo">'+visual+
+    '<input type="file" accept="image/*" id="'+inputId+'" style="display:none" onchange="quickPhoto(event,\''+type+'\',\''+id+'\')"/>'+
+    (img?'<button class="btn sm photo-x" onclick="event.stopPropagation();clearPhoto(\''+type+'\',\''+id+'\')">×</button>':'')+
+    '</div>';
+}
+function quickPhoto(e,type,id){
+  const file=e.target.files[0]; if(!file) return;
+  compressImage(file,dataUrl=>{
+    const list=ENTITY[type].list(); const it=list.find(x=>x.id===id);
+    it.img=dataUrl; saveState();
+  });
+}
+function clearPhoto(type,id){
+  const list=ENTITY[type].list(); const it=list.find(x=>x.id===id);
+  it.img=''; saveState();
+}
+
+function fieldHTML(f,val){
+  const id='f_'+f.key;
+  if(f.type==='textarea') return '<label>'+f.label+'<textarea id="'+id+'" rows="3">'+esc(val)+'</textarea></label>';
+  if(f.type==='checkbox') return '<label class="chk"><input type="checkbox" id="'+id+'" '+(val?'checked':'')+'/> '+f.label+'</label>';
+  if(f.type==='select'){
+    const opts=f.options().map(o=>'<option '+(o===val?'selected':'')+'>'+esc(o)+'</option>').join('');
+    return '<label>'+f.label+'<select id="'+id+'">'+opts+'</select></label>';
+  }
+  if(f.type==='image'){
+    return '<label>'+f.label+'<input type="file" accept="image/*" onchange="readImg(event,\''+id+'\')"/>'+
+      '<input type="hidden" id="'+id+'" value="'+esc(val)+'"/>'+
+      '<img id="'+id+'_prev" class="thumb" style="width:60px;height:60px;margin-top:6px;'+(val?'':'display:none')+'" src="'+esc(val)+'"/></label>';
+  }
+  return '<label>'+f.label+'<input type="'+(f.type||'text')+'" id="'+id+'" value="'+esc(val)+'" '+(f.required?'required':'')+'/></label>';
+}
+function buildForm(fields,data){return '<div class="form-grid">'+fields.map(f=>fieldHTML(f,data?data[f.key]:null)).join('')+'</div>';}
+function readForm(fields,base){
+  const out=Object.assign({},base);
+  fields.forEach(f=>{
+    const el=document.getElementById('f_'+f.key); if(!el) return;
+    out[f.key]= f.type==='checkbox'?el.checked:(f.type==='number'?parseFloat(el.value||0):el.value);
+  });
+  return out;
+}
+
+const ENTITY={
+  food:{label:'Food Item',list:()=>state.food,fields:[
+    {key:'name',label:'Name',required:true},
+    {key:'category',label:'Category',type:'select',options:()=>state.foodCategories},
+    {key:'price',label:'Price',type:'number'},
+    {key:'desc',label:'Description',type:'textarea'},
+    {key:'img',label:'Photo',type:'image'},
+    {key:'available',label:'Available',type:'checkbox'}
+  ]},
+  rooms:{label:'Room',list:()=>state.rooms,fields:[
+    {key:'name',label:'Room name',required:true},
+    {key:'category',label:'Category',type:'select',options:()=>state.roomCategories},
+    {key:'rate',label:'Rate / night',type:'number'},
+    {key:'capacity',label:'Capacity',type:'number'},
+    {key:'amenities',label:'Amenities (comma separated)'},
+    {key:'img',label:'Photo',type:'image'},
+    {key:'status',label:'Status',type:'select',options:()=>['Available','Booked','Maintenance']}
+  ]},
+  promotions:{label:'Promotion',list:()=>state.promotions,fields:[
+    {key:'title',label:'Title',required:true},
+    {key:'desc',label:'Description',type:'textarea'},
+    {key:'active',label:'Active',type:'checkbox'}
+  ]},
+  announcements:{label:'Announcement',list:()=>state.announcements,fields:[
+    {key:'title',label:'Title',required:true},
+    {key:'message',label:'Message',type:'textarea'},
+    {key:'date',label:'Date',type:'date'},
+    {key:'active',label:'Active',type:'checkbox'}
+  ]},
+  gallery:{label:'Gallery image',list:()=>state.gallery,fields:[
+    {key:'img',label:'Image',type:'image'},
+    {key:'caption',label:'Caption'}
+  ]}
+};
+function openEntityForm(type,id){
+  const cfg=ENTITY[type],list=cfg.list(),data=id?list.find(x=>x.id===id):{};
+  openModal('<h3>'+(id?'Edit':'Add')+' '+cfg.label+'</h3>'+buildForm(cfg.fields,data)+
+    '<div class="modal-actions"><button class="btn" onclick="closeModal()">Cancel</button>'+
+    '<button class="btn primary" onclick="saveEntity(\''+type+'\',\''+(id||'')+'\')">Save</button></div>');
+}
+function saveEntity(type,id){
+  const cfg=ENTITY[type],list=cfg.list();
+  const data=readForm(cfg.fields, id?list.find(x=>x.id===id):{id:uid()});
+  if(id){const i=list.findIndex(x=>x.id===id);list[i]=data;} else {list.push(data);}
+  closeModal(); saveState();
+}
+function deleteEntity(type,id){
+  confirmAction('Delete this '+ENTITY[type].label.toLowerCase()+'?',()=>{
+    const list=ENTITY[type].list(), i=list.findIndex(x=>x.id===id);
+    list.splice(i,1); saveState();
+  });
+}
+function tableHTML(type,cols,withImg){
+  const items=ENTITY[type].list();
+  if(!items.length) return '<p class="empty">Nothing here yet. Use Add above to create the first one.</p>';
+  const head=(withImg?'<th></th>':'')+cols.map(c=>'<th>'+c.label+'</th>').join('')+'<th></th>';
+  const rows=items.map(it=>{
+    const img=withImg?'<td>'+photoCell(type,it.id,it.img)+'</td>':'';
+    const tds=cols.map(c=>'<td>'+(c.render?c.render(it):esc(it[c.key]))+'</td>').join('');
+    return '<tr>'+img+tds+'<td style="white-space:nowrap"><button class="btn sm" onclick="openEntityForm(\''+type+'\',\''+it.id+'\')">Edit</button> '+
+      '<button class="btn sm danger" onclick="deleteEntity(\''+type+'\',\''+it.id+'\')">Delete</button></td></tr>';
+  }).join('');
+  return '<table><thead><tr>'+head+'</tr></thead><tbody>'+rows+'</tbody></table>';
+}
+function toggleAvail(type,id,key,on,off){
+  const list=ENTITY[type].list(), it=list.find(x=>x.id===id);
+  if(key==='available') it.available=!it.available;
+  else it.status = it.status==='Available'?off:on;
+  saveState();
+}
+function addCategory(listKey,inputId){
+  const el=document.getElementById(inputId), v=el.value.trim();
+  if(!v) return;
+  if(!state[listKey].includes(v)) state[listKey].push(v);
+  el.value=''; saveState();
+}
+function removeCategory(listKey,name){
+  state[listKey]=state[listKey].filter(c=>c!==name); saveState();
+}
+
+/* ---------- sync ---------- */
+function setStatus(text,kind){
+  const b=document.getElementById('statusBadge');
+  b.textContent=text; b.className='status'+(kind==='ok'?' ok':kind==='bad'?' bad':'');
+}
+async function syncNow(){
+  const url=state.settings.apiUrl;
+  if(!url){ setStatus('No API URL set','bad'); return; }
+  if(!/^https:\/\//i.test(url)){ setStatus('API URL must start with https://','bad'); return; }
+  setStatus('Syncing…','');
+  try{
+    const res=await fetch(url.replace(/\/$/,'')+'/sync',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+(state.settings.apiKey||'')},
+      body:JSON.stringify(state)
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    state.meta.lastSynced=new Date().toISOString(); state.meta.pending=0;
+    saveState(true); setStatus('Synced','ok');
+  }catch(err){
+    setStatus('Sync failed — edits saved offline','bad');
+  }
+}
+function saveSettings(){
+  const url=f('st_url');
+  if(url && !/^https:\/\//i.test(url)){ setStatus('API URL must start with https://','bad'); return; }
+  state.settings={apiUrl:url,apiKey:f('st_key'),currency:f('st_cur')};
+  saveState(true);
+  setStatus('Settings saved','ok');
+}
+
+/* ---------- render ---------- */
+function renderOverview(){
+  const m=state.meta;
+  document.getElementById('tab-overview').innerHTML=
+    '<h2>Overview</h2><div class="stats">'+
+    '<div class="stat"><b>'+state.food.length+'</b><span>Food items</span></div>'+
+    '<div class="stat"><b>'+state.rooms.length+'</b><span>Rooms</span></div>'+
+    '<div class="stat"><b>'+state.announcements.filter(a=>a.active).length+'</b><span>Active announcements</span></div>'+
+    '<div class="stat"><b>'+(m.pending||0)+'</b><span>Unsynced changes</span></div>'+
+    '<div class="stat"><b>'+(m.lastSynced?new Date(m.lastSynced).toLocaleString():'Never')+'</b><span>Last synced</span></div>'+
+    '</div><p class="note" style="margin-top:20px">All edits save to this browser immediately and work without a connection. Open Settings to connect your website\'s API and sync.</p>';
+}
+function renderRestaurant(){
+  const catChips=state.foodCategories.map(c=>'<div class="chip">'+esc(c)+' <button onclick="removeCategory(\'foodCategories\',\''+esc(c).replace(/'/g,"&#39;")+'\')">×</button></div>').join('');
+  const hoursRows=state.hours.map((h,i)=>
+    '<div class="hours-row"><span>'+h.day+'</span>'+
+    '<input type="time" value="'+h.open+'" onchange="state.hours['+i+'].open=this.value;saveState()" '+(h.closed?'disabled':'')+'/>'+
+    '<input type="time" value="'+h.close+'" onchange="state.hours['+i+'].close=this.value;saveState()" '+(h.closed?'disabled':'')+'/>'+
+    '<label class="chk"><input type="checkbox" '+(h.closed?'checked':'')+' onchange="state.hours['+i+'].closed=this.checked;saveState()"/> Closed</label></div>'
+  ).join('');
+  document.getElementById('tab-restaurant').innerHTML=
+    '<h2>Restaurant</h2>'+
+    '<div class="subhead"><h3>Food categories</h3></div>'+
+    '<div class="chips">'+catChips+'</div>'+
+    '<div class="addchip"><input id="newFoodCat" placeholder="New category"/><button class="btn" onclick="addCategory(\'foodCategories\',\'newFoodCat\')">Add category</button></div>'+
+    '<div class="subhead"><h3>Menu items</h3><button class="btn primary" onclick="openEntityForm(\'food\')">Add food item</button></div>'+
+    tableHTML('food',[
+      {key:'name',label:'Name'},{key:'category',label:'Category'},
+      {key:'price',label:'Price',render:it=>curr(it.price)},
+      {key:'available',label:'Status',render:it=>'<span class="badge '+(it.available?'yes':'no')+'" style="cursor:pointer" onclick="toggleAvail(\'food\',\''+it.id+'\',\'available\')">'+(it.available?'Available':'Unavailable')+'</span>'}
+    ],true)+
+    '<div class="subhead"><h3>Promotions</h3><button class="btn primary" onclick="openEntityForm(\'promotions\')">Add promotion</button></div>'+
+    tableHTML('promotions',[
+      {key:'title',label:'Title'},{key:'desc',label:'Description'},
+      {key:'active',label:'Active',render:it=>'<span class="badge '+(it.active?'yes':'no')+'">'+(it.active?'Active':'Inactive')+'</span>'}
+    ],false)+
+    '<div class="subhead"><h3>Opening hours</h3></div>'+
+    '<div class="hours-row" style="border-bottom:2px solid var(--border);font-size:12px;color:var(--muted)"><span>Day</span><span>Open</span><span>Close</span><span>Closed</span></div>'+
+    hoursRows;
+}
+function renderAccommodation(){
+  const catChips=state.roomCategories.map(c=>'<div class="chip">'+esc(c)+' <button onclick="removeCategory(\'roomCategories\',\''+esc(c).replace(/'/g,"&#39;")+'\')">×</button></div>').join('');
+  document.getElementById('tab-accommodation').innerHTML=
+    '<h2>Accommodation</h2>'+
+    '<div class="subhead"><h3>Room categories</h3></div>'+
+    '<div class="chips">'+catChips+'</div>'+
+    '<div class="addchip"><input id="newRoomCat" placeholder="New category"/><button class="btn" onclick="addCategory(\'roomCategories\',\'newRoomCat\')">Add category</button></div>'+
+    '<div class="subhead"><h3>Rooms</h3><button class="btn primary" onclick="openEntityForm(\'rooms\')">Add room</button></div>'+
+    tableHTML('rooms',[
+      {key:'name',label:'Room'},{key:'category',label:'Category'},
+      {key:'rate',label:'Rate',render:it=>curr(it.rate)+' / night'},
+      {key:'capacity',label:'Cap.'},{key:'amenities',label:'Amenities'},
+      {key:'status',label:'Status',render:it=>'<span class="badge '+(it.status==='Available'?'yes':'no')+'" style="cursor:pointer" onclick="toggleAvail(\'rooms\',\''+it.id+'\',\'status\',\'Available\',\'Booked\')">'+esc(it.status)+'</span>'}
+    ],true);
+}
+function renderContent(){
+  const hp=state.homepage, ct=state.contact;
+  const galItems=state.gallery.map(g=>'<div class="gitem">'+photoCell('gallery',g.id,g.img,true)+'<div class="cap">'+esc(g.caption)+'</div>'+
+    '<button class="btn sm" onclick="openEntityForm(\'gallery\',\''+g.id+'\')">Edit caption</button> <button class="btn sm danger" onclick="deleteEntity(\'gallery\',\''+g.id+'\')">Delete</button></div>').join('');
+  document.getElementById('tab-content').innerHTML=
+    '<h2>Site Content</h2>'+
+    '<div class="subhead"><h3>Homepage</h3></div>'+
+    '<div class="form-grid">'+
+    '<label>Hero title<input id="hp_title" value="'+esc(hp.heroTitle)+'"/></label>'+
+    '<label>Hero subtitle<input id="hp_sub" value="'+esc(hp.heroSubtitle)+'"/></label></div>'+
+    '<label>About text<textarea id="hp_about" rows="3">'+esc(hp.about)+'</textarea></label>'+
+    '<button class="btn primary" style="margin-top:8px" onclick="state.homepage={heroTitle:f(\'hp_title\'),heroSubtitle:f(\'hp_sub\'),about:f(\'hp_about\')};saveState()">Save homepage</button>'+
+    '<div class="subhead"><h3>Gallery</h3><button class="btn primary" onclick="openEntityForm(\'gallery\')">Add image</button></div>'+
+    '<div class="gallery-grid">'+(galItems||'<p class="empty">No images yet.</p>')+'</div>'+
+    '<div class="subhead"><h3>Contact information</h3></div>'+
+    '<div class="form-grid">'+
+    '<label>Phone<input id="ct_phone" value="'+esc(ct.phone)+'"/></label>'+
+    '<label>Email<input id="ct_email" value="'+esc(ct.email)+'"/></label>'+
+    '<label>Address<input id="ct_addr" value="'+esc(ct.address)+'"/></label>'+
+    '<label>Facebook<input id="ct_fb" value="'+esc(ct.facebook)+'"/></label>'+
+    '<label>Instagram<input id="ct_ig" value="'+esc(ct.instagram)+'"/></label></div>'+
+    '<button class="btn primary" style="margin-top:8px" onclick="state.contact={phone:f(\'ct_phone\'),email:f(\'ct_email\'),address:f(\'ct_addr\'),facebook:f(\'ct_fb\'),instagram:f(\'ct_ig\')};saveState()">Save contact info</button>'+
+    '<div class="subhead"><h3>Announcements</h3><button class="btn primary" onclick="openEntityForm(\'announcements\')">Add announcement</button></div>'+
+    tableHTML('announcements',[
+      {key:'title',label:'Title'},{key:'message',label:'Message'},{key:'date',label:'Date'},
+      {key:'active',label:'Active',render:it=>'<span class="badge '+(it.active?'yes':'no')+'">'+(it.active?'Active':'Inactive')+'</span>'}
+    ],false);
+}
+function f(id){return document.getElementById(id).value;}
+function renderSettings(){
+  const s=state.settings, m=state.meta;
+  document.getElementById('tab-settings').innerHTML=
+    '<h2>Settings</h2>'+
+    '<div class="form-grid">'+
+    '<label>API base URL<input id="st_url" value="'+esc(s.apiUrl)+'" placeholder="https://yoursite.com/api"/></label>'+
+    '<label>API key<input id="st_key" type="password" value="'+esc(s.apiKey)+'"/></label>'+
+    '<label>Currency label<input id="st_cur" value="'+esc(s.currency)+'" placeholder="e.g. UGX"/></label></div>'+
+    '<button class="btn primary" style="margin-top:10px" onclick="saveSettings()">Save connection settings</button> '+
+    '<button class="btn" style="margin-top:10px" onclick="syncNow()">Sync now</button>'+
+    '<p class="note">Last synced: '+(m.lastSynced?new Date(m.lastSynced).toLocaleString():'never')+' · Unsynced changes: '+(m.pending||0)+'</p>'+
+    '<div class="subhead"><h3>Access &amp; security</h3></div>'+
+    '<button class="btn" onclick="showLock(\'setup\')">Change passcode</button>'+
+    '<p class="note">The passcode locks casual access to this dashboard on this device — it is not a substitute for server-side checks. Anyone who can open this page can view its code, so the real security boundary is your API: give this dashboard its own key scoped to only what it needs, validate and rate-limit every request on the server, only accept requests from your domain, and rotate the key if it is ever exposed. Plain http:// connections are blocked here.</p>'+
+    '<div class="subhead"><h3>Data</h3></div>'+
+    '<button class="btn danger" onclick="confirmAction(\'Reset all data back to the sample demo content? This cannot be undone.\',()=>{state=defaultState();saveState(true);})">Reset demo data</button>';
+}
+function renderPreview(){
+  const hp=state.homepage, ct=state.contact;
+  const menu=state.foodCategories.map(cat=>{
+    const items=state.food.filter(it=>it.category===cat && it.available);
+    if(!items.length) return '';
+    return '<div class="prev-section"><h3>'+esc(cat)+'</h3><div class="prev-grid">'+
+      items.map(it=>'<div class="prev-card">'+(it.img?'<img src="'+esc(it.img)+'">':'')+'<b>'+esc(it.name)+'</b><div>'+curr(it.price)+'</div><div class="note">'+esc(it.desc)+'</div></div>').join('')+
+      '</div></div>';
+  }).join('');
+  const rooms='<div class="prev-section"><h3>Rooms</h3><div class="prev-grid">'+
+    state.rooms.map(r=>'<div class="prev-card">'+(r.img?'<img src="'+esc(r.img)+'">':'')+'<b>'+esc(r.name)+'</b><div>'+curr(r.rate)+' / night · '+esc(r.status)+'</div><div class="note">'+esc(r.amenities)+'</div></div>').join('')+
+    '</div></div>';
+  const ann=state.announcements.filter(a=>a.active).map(a=>'<div class="prev-card"><b>'+esc(a.title)+'</b><div class="note">'+esc(a.message)+'</div></div>').join('');
+  document.getElementById('tab-preview').innerHTML=
+    '<h2>Website preview</h2>'+
+    '<div class="prev-hero"><h2>'+esc(hp.heroTitle)+'</h2><p>'+esc(hp.heroSubtitle)+'</p></div>'+
+    '<p>'+esc(hp.about)+'</p>'+
+    (ann?'<div class="prev-section"><h3>Announcements</h3><div class="prev-grid">'+ann+'</div></div>':'')+
+    menu+rooms+
+    '<div class="prev-section"><h3>Contact</h3><p class="note">'+[ct.phone,ct.email,ct.address].filter(Boolean).map(esc).join(' · ')+'</p></div>';
+}
+function renderAll(){
+  renderOverview(); renderRestaurant(); renderAccommodation(); renderContent(); renderSettings(); renderPreview();
+}
+
+document.getElementById('tabs').addEventListener('click',e=>{
+  const btn=e.target.closest('.tab'); if(!btn) return;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+});
+
+/* ---------- access lock ---------- */
+let lastActivity=Date.now();
+const LOCK_MIN=15;
+function getHash(){ try{return localStorage.getItem('rs_admin_pwhash');}catch(e){return null;} }
+function setHash(h){ try{localStorage.setItem('rs_admin_pwhash',h);}catch(e){} }
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function showLock(mode){
+  document.getElementById('lockScreen').style.display='flex';
+  document.getElementById('lockInput2').style.display= mode==='setup'?'block':'none';
+  document.getElementById('lockTitle').textContent= mode==='setup'?'Set an admin passcode':'Enter passcode';
+  document.getElementById('lockNote').textContent= mode==='setup'?'This protects this dashboard on this device. It can’t be recovered if forgotten.':'This dashboard is locked.';
+  document.getElementById('lockError').style.display='none';
+  document.getElementById('lockInput').value=''; document.getElementById('lockInput2').value='';
+  document.getElementById('lockBtn').onclick=()=> mode==='setup'?doSetup():doUnlock();
+  document.getElementById('lockInput').focus();
+}
+async function doSetup(){
+  const p1=document.getElementById('lockInput').value, p2=document.getElementById('lockInput2').value;
+  if(p1.length<4) return lockErr('Use at least 4 characters.');
+  if(p1!==p2) return lockErr('Passcodes do not match.');
+  setHash(await sha256(p1));
+  sessionStorage.setItem('rs_unlocked','1');
+  hideLock();
+}
+async function doUnlock(){
+  const p=document.getElementById('lockInput').value;
+  if(await sha256(p)===getHash()){ sessionStorage.setItem('rs_unlocked','1'); hideLock(); }
+  else lockErr('Incorrect passcode.');
+}
+function lockErr(msg){ const el=document.getElementById('lockError'); el.textContent=msg; el.style.display='block'; }
+function hideLock(){ document.getElementById('lockScreen').style.display='none'; lastActivity=Date.now(); renderAll(); }
+function lockNow(){ sessionStorage.removeItem('rs_unlocked'); showLock('enter'); }
+function initLock(){
+  if(!getHash()) showLock('setup');
+  else if(sessionStorage.getItem('rs_unlocked')==='1') hideLock();
+  else showLock('enter');
+}
+document.getElementById('lockInput').addEventListener('keydown',e=>{if(e.key==='Enter') document.getElementById('lockBtn').click();});
+document.getElementById('lockInput2').addEventListener('keydown',e=>{if(e.key==='Enter') document.getElementById('lockBtn').click();});
+['click','keydown','mousemove'].forEach(ev=>document.addEventListener(ev,()=>{lastActivity=Date.now();}));
+setInterval(()=>{
+  if(sessionStorage.getItem('rs_unlocked')==='1' && Date.now()-lastActivity>LOCK_MIN*60000){ lockNow(); }
+},30000);
+initLock();
+</script>
+</body>
+</html>
